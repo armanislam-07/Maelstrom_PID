@@ -60,10 +60,10 @@ class LabJackConnection(QObject):
         if self.status_label:
             if connected:
                 self.status_label.setText("LabJack T7: Connection Established")
-                self.status_label.setStyleSheet("background-color: green; color: white; font-weight: bold;")
+                self.status_label.setStyleSheet("background: #135647; color: #caffec; border-radius: 6px; font: bold 12px;")
             else:
                 self.status_label.setText("LabJack T7: Connection Missing")
-                self.status_label.setStyleSheet("background-color: red; color: white; font-weight: bold;")
+                self.status_label.setStyleSheet("background: #582134; color: #ffdce3; border-radius: 6px; font: bold 12px;")
 
     def heartbeat_check(self):
         """Periodically called to verify connection is still alive and to reconnect if needed."""

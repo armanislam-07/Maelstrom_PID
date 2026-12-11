@@ -22,17 +22,18 @@ class Sequencer(QWidget):
         
         # Configure start button
         self.start_button = QPushButton("Start Sequencer", self)
-        self.start_button.setFixedHeight(height // 2)
+        self.start_button.setFixedHeight((height - 6) // 2)
         
         # Configure upload button
         self.upload_button = QPushButton("Upload Sequence File", self)
-        self.upload_button.setFixedHeight(height // 2)
-        self.upload_button.move(0, height // 2)
+        self.upload_button.setFixedHeight((height - 6) // 2)
+        self.upload_button.move(0, (height - 6) // 2)
 
         self.faulty_sequencer = True
 
         # configure layout
         self.layout = QVBoxLayout()
+        self.layout.setSpacing(6)
         self.layout.addWidget(self.start_button)
         self.layout.addWidget(self.upload_button)
         self.layout.setContentsMargins(0, 0, 0, 0)
@@ -222,37 +223,14 @@ class Sequencer(QWidget):
                 print("Not scheduling next event - sequencer stopped")
 
     def update_button_style(self):
-        """Update button color based on current mode"""
-        if self.running:
-            # Green for running
-            self.setStyleSheet("""
-                QPushButton {
-                    background-color: #4CAF50;  /* Green */
-                    color: white;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #45a049;
-                }
-                QPushButton:pressed {
-                    background-color: #3e8e41;
-                }
-            """)
-        else:
-            # Red for stopped
-            self.setStyleSheet("""
-                QPushButton {
-                    background-color: #f44336;  /* Red */
-                    color: white;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #d32f2f;
-                }
-                QPushButton:pressed {
-                    background-color: #b71c1c;
-                }
-            """)
+        primary = "#137259" if self.running else "#245ec4"
+        self.start_button.setObjectName("sequenceAction")
+        self.setStyleSheet("""
+            QPushButton {background: #203651; color: white; border-radius: 6px; font: bold 13px;}
+            QPushButton#sequenceAction {background: %s;}
+            QPushButton:hover {border: 1px solid #a0caff;}
+            QPushButton:pressed {border: 2px solid white;}
+        """ % primary)
 
     def load_data_from_csv(self, device_map, input_file):
         """

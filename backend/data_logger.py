@@ -26,20 +26,20 @@ class DataLogger(QtWidgets.QPushButton):
         self.button_layout = QtWidgets.QVBoxLayout(self)
         
         # Create label for the textbox
-        self.filename_label = QtWidgets.QLabel("File Name:", self)
+        self.filename_label = QtWidgets.QLabel("LOG FILE", self)
         self.filename_label.setStyleSheet("color: white; font-weight: bold;")
         
         # Create the filename textbox
         self.filename_textbox = QtWidgets.QLineEdit(self)
         self.filename_textbox.setText(self.base_name)
-        self.filename_textbox.setStyleSheet("background-color: white; color: black;")
+        self.filename_textbox.setStyleSheet("background: #101c30; color: white; padding: 4px; border: 1px solid #536880; border-radius: 4px;")
 
         # Configure Button Display
         self.setFixedHeight(height) 
         self.setFixedWidth(width) 
 
         # Create a widget for the button text
-        self.button_text = QtWidgets.QLabel("LOGGING SPEED: \n Low Speed", self)
+        self.button_text = QtWidgets.QLabel("Logging speed   •   Low", self)
         self.button_text.setAlignment(Qt.AlignCenter)
         self.button_text.setStyleSheet("color: white; font-weight: bold;")
         
@@ -47,7 +47,8 @@ class DataLogger(QtWidgets.QPushButton):
         self.button_layout.addWidget(self.filename_label)
         self.button_layout.addWidget(self.filename_textbox)
         self.button_layout.addWidget(self.button_text)
-        self.button_layout.setContentsMargins(10, 10, 10, 10)
+        self.button_layout.setContentsMargins(12, 8, 12, 8)
+        self.button_layout.setSpacing(4)
 
         # Set initial color
         self.update_button_style()
@@ -110,7 +111,7 @@ class DataLogger(QtWidgets.QPushButton):
             print("Setting timer interval to 500ms")
             self.reading_timer.setInterval(500)
             self.reading_timer.start()
-            self.button_text.setText("LOGGING SPEED: \n Low Speed")
+            self.button_text.setText("Logging speed   •   Low")
             self.high_speed_mode = False
         else:
             # Switch to high speed
@@ -119,7 +120,7 @@ class DataLogger(QtWidgets.QPushButton):
             print("Setting timer interval to 10ms")
             self.reading_timer.setInterval(10)
             self.reading_timer.start()
-            self.button_text.setText("LOGGING SPEED: \n High Speed")
+            self.button_text.setText("Logging speed   •   High")
             self.high_speed_mode = True
 
         # Setup the new file
@@ -240,34 +241,9 @@ class DataLogger(QtWidgets.QPushButton):
             self.thread.join()  # Wait for the thread with timeout
 
     def update_button_style(self):
-        """Update button color based on current mode"""
-        if self.high_speed_mode:
-            # Green for high speed
-            self.setStyleSheet("""
-                QPushButton {
-                    background-color: #4CAF50;  /* Green */
-                    border: none;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #45a049;
-                }
-                QPushButton:pressed {
-                    background-color: #3e8e41;
-                }
-            """)
-        else:
-            # Red for low speed
-            self.setStyleSheet("""
-                QPushButton {
-                    background-color: #f44336;  /* Red */
-                    border: none;
-                    font-weight: bold;
-                }
-                QPushButton:hover {
-                    background-color: #d32f2f;
-                }
-                QPushButton:pressed {
-                    background-color: #b71c1c;
-                }
-            """)
+        background = "#146354" if self.high_speed_mode else "#203651"
+        self.setStyleSheet("""
+            QPushButton {background: %s; border-radius: 7px; font-size: 12px;}
+            QPushButton:hover {border: 1px solid #89b6db;}
+            QPushButton:pressed {border: 2px solid white;}
+        """ % background)

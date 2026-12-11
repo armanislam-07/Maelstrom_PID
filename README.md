@@ -17,8 +17,9 @@ This application provides a graphical interface for controlling a fluid control 
 The P&ID of Maelstrom looks below
 ![P&ID](P&ID.png)
 
-Program Running with the P&ID
-![Program](Example_Image.png)
+### Maelstrom dashboard
+
+![Maelstrom dashboard with pressure graphs and the P&ID, shown with the LabJack disconnected](UI_Preview.png)
 
 ## System Requirements
 

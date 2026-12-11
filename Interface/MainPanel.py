@@ -15,83 +15,41 @@ class MainWindow(QtWidgets.QMainWindow):
     def __init__(self):
         #______ INITIALIZE MAIN WINDOW SCREEN ______
         super().__init__()
-        desktop = QtWidgets.QApplication.desktop()
-        screen_rect = desktop.availableGeometry()
-        screen_width = screen_rect.width()
-        screen_height = screen_rect.height()
-        # screen_width  = 1200
-        # screen_height = 700
-        margin = 30
-        self.windim_x, self.windim_y = screen_width, screen_height - margin
-        # Original dimensions used to build UI - used to scale pixel maps for GUI features appropriately (this is what i changed 10_30_2025)
-        self.static_x, self.static_y = 1600, 1007
-
-        # Autosequence input file 
-        # TODO: Reset to no input at default - have user upload a file from application
-        input_file = 'GG_Test/Sequencer/Sequencer_Info/mug_hotfire_sequence_1.csv'
-
-        # Background setup (P&ID Background)
-        import os
-        bg_label = QtWidgets.QLabel(self)
-        # Build an absolute path to the P&ID relative to this file so the image loads
-        # regardless of the current working directory when the app is started.
-        module_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.dirname(module_dir)
-        pid_path = os.path.join(project_root, 'P&ID.png')
-
-        if os.path.exists(pid_path):
-            bg_pixmap = QtGui.QPixmap(pid_path)
-            if not bg_pixmap.isNull():
-                scaled_pixmap = bg_pixmap.scaled(bg_pixmap.width(), self.windim_y, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-                bg_label.setPixmap(scaled_pixmap)
-                # Place the pixmap anchored to the right side of the window
-                bg_label.setGeometry(self.windim_x - scaled_pixmap.width(), 0, scaled_pixmap.width(), self.windim_y)
-            else:
-                print(f"Warning: Could not load image at {pid_path} (pixmap is null). Using empty background.")
-                bg_label.setStyleSheet("background-color: #EEEEEE;")
-                bg_label.setGeometry(0, 0, self.windim_x, self.windim_y)
-        else:
-            print(f"Warning: P&ID image not found at {pid_path}. Using empty background.")
-            bg_label.setStyleSheet("background-color: #EEEEEE;")
-            bg_label.setGeometry(0, 0, self.windim_x, self.windim_y)
-
-        # Get dimensions of the scaled pixmap
-        self.scaled_width = scaled_pixmap.width()
-        self.side_panel_width = self.windim_x - self.scaled_width
-        # More static_dimensions used for scaling
-        self.static_width = 1600 # ichanged this 10_30_2025
-        self.static_panel_width = 316
-        print(self.side_panel_width)
-        # print(screen_height, screen_width)
+        from pathlib import Path
+        screen = QtWidgets.QApplication.primaryScreen().availableGeometry()
         self.setWindowTitle("Maelstrom P&ID")
-        # 1003, 1728
-        window_x = 0
-        window_y = 0
-        
-        self.setGeometry(window_x, window_y, self.windim_x, self.windim_y)
-        
-        # TODO: Figure out and document exactly how the application shutdown process works
+        self.setMinimumSize(1000, 660)
+        self.resize(screen.width(), screen.height() - 36)
         self.is_closing = False
-
-        # Set border
+        self.setStyleSheet("QMainWindow {background: #101c30;}")
+        self.static_width = self.scaled_width = 1600
+        self.static_y = self.windim_y = 1007
+        self.side_panel_width = 300
+        self.diagram = QtWidgets.QLabel(self)
+        self.diagram.setStyleSheet("background: white; color: #942239")
+        self.diagram.setAlignment(Qt.AlignCenter)
+        self.source_image = QtGui.QPixmap(str(Path(__file__).resolve().parents[1] / "P&ID.png"))
+        self.brand = QtWidgets.QLabel("MAELSTROM", self)
+        self.brand.setStyleSheet("color: white; font-size: 21px; font-weight: bold; letter-spacing: 3px;")
+        self.heading = QtWidgets.QLabel("Piping & instrumentation", self)
+        self.heading.setStyleSheet("color: white; font-size: 17px; font-weight: bold;")
+        self.legend = QtWidgets.QLabel('<font color="#69dafa">●</font> Pressure &nbsp;&nbsp; <font color="#ffcc63">●</font> Temperature', self)
+        self.legend.setStyleSheet("color: #dce6f5; font-size: 13px;")
         self.border_frame = QtWidgets.QFrame(self)
-        self.border_frame.setFrameStyle(QtWidgets.QFrame.Box)
-        self.border_frame.setLineWidth(5)
-        self.border_frame.setGeometry(0, 0, self.windim_x, self.windim_y)
-
-        # Connection Status Label
         self.connection_status = QtWidgets.QLabel("LabJack T7: Connection Missing", self)
-        self.connection_status.setGeometry(self.windim_x - 260, 20, 240, 25)
         self.connection_status.setAlignment(Qt.AlignCenter)
-        self.connection_status.setStyleSheet("background-color: red; color: white; font-weight: bold;")
+        self.connection_status.setStyleSheet("background: #582134; color: #ffdce3; border-radius: 6px; font: bold 12px;")
 
         # LabJack Connection
         self.labjack = LabJackConnection(self.connection_status)
         self.labjack.connect_to_labjack()  # Initial connection attempt
 
         self.shutdown_button = QtWidgets.QPushButton("Emergency Shutdown", self)
-        self.shutdown_button.setGeometry(10, self.windim_y-110, self.windim_x - self.scaled_width - 15, 100)  # Position below connection status
-        self.shutdown_button.setStyleSheet("background-color: red; color: white; font-weight: bold;")
+        self.shutdown_button.setStyleSheet("""
+            QPushButton {background: #d5223e; color: white; border-radius: 7px; font: bold 16px;}
+            QPushButton:hover {background: #eb2946;}
+            QPushButton:pressed {background: #ab122d;}
+        """)
         self.shutdown_button.clicked.connect(self.perform_shutdown)
 
 
@@ -160,7 +118,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # ___ INITIALIZE DATA LOGGER ___
         # Data Logger
         self.data_logger = DataLogger(self._transducers, self._thermocouples, self._loadcells, self._solenoids, width = self.side_panel_width - 15, height = 100, parent=self)
-        self.data_logger.move(10, 10) 
+
 
         # Connect the state_changed signal to update the main window border for sampling speed
         self.data_logger.state_changed.connect(self.update_border_color)
@@ -179,30 +137,18 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Initialize graphs of important data for sidebar
         self._graphs = []
-        # Graphs for pressure readings
-        self._graph_number = 3
-        self._graph_height = int((self.windim_y - 425 - (self._graph_number + 1) * 5)/3)
-        # Torch graph
-        self._graphs.append(pg.PlotWidget(self))
-        self._graphs[0].setGeometry(10, 320, self.windim_x - self.scaled_width - 15, self._graph_height)
-        self._graphs[0].setYRange(0, 200)
-        self._graphs[0].setBackground('w')
-        self._graphs[0].setTitle("PT-N2-07 Pressure")
-        self._graphs[0].showGrid(y=True) 
-        # GG graph
-        self._graphs.append(pg.PlotWidget(self))
-        self._graphs[1].setGeometry(10, 325 + self._graph_height, self.windim_x - self.scaled_width - 15, self._graph_height)
-        self._graphs[1].setYRange(0, 200)
-        self._graphs[1].setBackground('w')
-        self._graphs[1].setTitle("PT-FU-01 Pressure")
-        self._graphs[1].showGrid(y=True) 
-        # OF graph
-        self._graphs.append(pg.PlotWidget(self))
-        self._graphs[2].setGeometry(10, 330 + 2 * self._graph_height, self.windim_x - self.scaled_width - 15, self._graph_height)
-        self._graphs[2].setYRange(0, 200)
-        self._graphs[2].setBackground('w')
-        self._graphs[2].setTitle("PT-OX-01 Pressure")
-        self._graphs[2].showGrid(y=True) 
+        self.trace_colors = ("#53d6c6", "#ffbf67", "#78baff")
+        for name, color in zip(("PT-N2-07", "PT-FU-01", "PT-OX-01"), self.trace_colors):
+            graph = pg.PlotWidget(self, background="#192a42")
+            graph.setYRange(0, 200)
+            graph.setTitle(name + "   /   Pressure", color=color, size="12px", bold=True)
+            graph.showGrid(y=True, alpha=0.25)
+            for side in ("left", "bottom"):
+                axis = graph.getAxis(side)
+                axis.setPen("#50647c")
+                axis.setTextPen("#bacbdf")
+                axis.setTickFont(QtGui.QFont("Menlo", 10))
+            self._graphs.append(graph)
 
         # ____ INITIALIZE SEQUENCER ____
         # Device Map so sequencer can interact with devices
@@ -219,10 +165,62 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Create the sequencer with the events and devices 
         # Reference to data_logger is just so sequencer can toggle sampling rate
-        self.sequencer = Sequencer(self.device_map, self.data_logger, width = self.side_panel_width-15, height = 200, parent=self)
-        # Move the sequencer button to the appropriate position (i think)
-        self.sequencer.move(10, 115)
+        self.sequencer = Sequencer(self.device_map, self.data_logger, width = self.side_panel_width-15, height = 90, parent=self)
+        # Device positions were authored on a 1920 x 1080 desktop with
+        # the 1600 x 1007 drawing right-aligned and vertically centered.
+        self.overlays = []
+        for device in self._transducers + self._thermocouples + self._solenoids:
+            widget = getattr(device, "label", device)
+            widget.setToolTip(device.name)
+            self.overlays.append((widget, widget.x() - 320, widget.y() - 36))
+        self.layout_panel()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "overlays"):
+            self.layout_panel()
+
+    def layout_panel(self):
+        w, h = self.width(), self.height()
+        rail = max(260, min(340, w // 5))
+        inner = rail - 32
+        self.brand.setGeometry(16, 0, inner, 60)
+        self.heading.setGeometry(rail + 16, 0, 230, 60)
+        self.legend.setGeometry(rail + 248, 0, 210, 60)
+        self.connection_status.setGeometry(w - 264, 14, 248, 32)
+        self.border_frame.setGeometry(4, 64, 4, 96)
+        self.data_logger.setFixedSize(inner, 96)
+        self.data_logger.move(16, 64)
+        self.sequencer.setFixedSize(inner, 90)
+        self.sequencer.move(16, 172)
+        self.shutdown_button.setGeometry(16, h - 72, inner, 56)
+        step = (h - 350) // 3
+        for i, graph in enumerate(self._graphs):
+            graph.setGeometry(16, 274 + i * step, inner, step - 8)
+
+        self.diagram.setGeometry(rail, 60, w - rail, h - 60)
+        if self.source_image.isNull():
+            self.diagram.setText("P&ID.png unavailable")
+            for widget, _, _ in self.overlays:
+                widget.hide()
+            return
+        pixmap = self.source_image.scaled(self.diagram.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.diagram.setPixmap(pixmap)
+        scale = pixmap.width() / self.static_width
+        left = rail + (w - rail - pixmap.width()) // 2
+        top = 60 + (h - 60 - pixmap.height()) // 2
+        for widget, x, y in self.overlays:
+            if isinstance(widget, QtWidgets.QLabel):
+                bg = "#ffcf61" if widget.toolTip().startswith("TC") else "#83e3fa"
+                size = max(9, round(12 * scale))
+                widget.setContentsMargins(0, 0, 0, 0)
+                widget.setAlignment(Qt.AlignCenter)
+                widget.setStyleSheet(f"background: {bg}; color: #10223b; border-radius: 2px; font: bold {size}px Menlo;")
+                widget.resize(max(36, round(48 * scale)), max(12, round(16 * scale)))
+            else:
+                edge = max(14, round(21 * scale))
+                widget.setFixedSize(edge, edge)
+            widget.move(left + round(x * scale), top + round(y * scale))
 
     # Function for each data read. Reads data from each device and puts it in a rolling window. If the median
     # of the window exceeds the redline value, it will run the shutdown sequence. The graphs for relevant 
@@ -248,17 +246,17 @@ class MainWindow(QtWidgets.QMainWindow):
                     if self.sequencer.running:
                         # Update Graphs
                         self.sequencer.PT_N2_07_data.append(self._transducers[i].pressure)
-                        self._graphs[0].plot(self.sequencer.PT_N2_07_data, pen=pg.mkPen(color='b', width=3), clear=True)
+                        self._graphs[0].plot(self.sequencer.PT_N2_07_data, pen=pg.mkPen(color=self.trace_colors[0], width=2), clear=True)
                 elif self._transducers[i].name == "PT-FU-01":
                     if self.sequencer.running:
                         # Update Graphs
                         self.sequencer.PT_FU_01_data.append(self._transducers[i].pressure)
-                        self._graphs[1].plot(self.sequencer.PT_FU_01_data, pen=pg.mkPen(color='r', width=3), clear=True)
+                        self._graphs[1].plot(self.sequencer.PT_FU_01_data, pen=pg.mkPen(color=self.trace_colors[1], width=2), clear=True)
                 elif self._transducers[i].name == "PT-OX-01":
                     if self.sequencer.running:
                         # Update Graphs
                         self.sequencer.PT_OX_01_data.append(self._transducers[i].pressure)
-                        self._graphs[2].plot(self.sequencer.PT_OX_01_data, pen=pg.mkPen(color='r', width=3), clear=True)
+                        self._graphs[2].plot(self.sequencer.PT_OX_01_data, pen=pg.mkPen(color=self.trace_colors[2], width=2), clear=True)
             except Exception as e:
                 print(f"CRITICAL ERROR: Failed reading pressure from {self._transducers[i].name} ({self._transducers[i].input_channel_1}): {e}")
                 # Log the error more prominently for rocket test infrastructure
@@ -290,18 +288,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # Function just to update border color to appropriate logging speed color
     def update_border_color(self, high_speed_mode):
-        """Update the border color based on the button state"""
-        if high_speed_mode:
-            # Green border for high speed mode
-            border_style = "border: 5px solid #4CAF50;"
-        else:
-            # Red border for normal speed mode
-            border_style = "border: 5px solid #f44336;"
-        
-        # Update main window border
-        self.border_frame.setStyleSheet(border_style)
+        color = "#46d9ac" if high_speed_mode else "#77baff"
+        self.border_frame.setStyleSheet(f"background: {color}; border-radius: 2px;")
 
-    # Shutdown sequence to properly depower devices (solenoids)
     def perform_shutdown(self):
         print("Shutting down")
         # Stop sequencer
